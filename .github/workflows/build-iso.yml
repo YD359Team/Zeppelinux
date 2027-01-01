@@ -1,0 +1,40 @@
+name: Build experimental ISO
+on:
+  push:
+    branches: ['DEV_0.1.0']
+    paths:
+      - '.github/workflows/build-iso.yml'
+      - 'build/Build-Iso.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y xorriso squashfs-tools
+      - name: Check disk capacity
+        run: df -h / /tmp
+      - name: Download inputs
+        run: |
+          curl --fail --location --proto '=https' --retry 3 -o upstream.iso https://cdimage.ubuntu.com/kubuntu/releases/26.04/release/kubuntu-26.04.1-desktop-amd64.iso
+          echo '831e4d4bb85098339ba43d3502cd6619b27e76daf37246a084cd68a6413090b8  upstream.iso' | sha256sum -c -
+          curl --fail --location --proto '=https' --retry 3 -o microsoft.deb https://packages.microsoft.com/config/ubuntu/26.04/packages-microsoft-prod.deb
+          sha256sum microsoft.deb
+      - name: Build development image
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          sudo pwsh -NoProfile -File build/Build-Iso.ps1 -Iso upstream.iso -Sha256 831e4d4bb85098339ba43d3502cd6619b27e76daf37246a084cd68a6413090b8 -Output artifacts/Zeppelinux-0.1.0-amd64.iso -MicrosoftBootstrap microsoft.deb -MicrosoftSha256 "$(sha256sum microsoft.deb | cut -d' ' -f1)"
+          cd artifacts
+          sha256sum Zeppelinux-0.1.0-amd64.iso > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zeppelinux-0.1.0-experimental-amd64
+          path: artifacts/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
