@@ -22,7 +22,16 @@ grep -Fxq "$shell" /etc/shells || printf '%s\n' "$shell" >> /etc/shells
 # Give the smoke test its own writable home and runtime directories. This also
 # avoids baking first-run NuGet, PowerShell and .NET caches into the ISO.
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+cleanup() {
+    dotnet build-server shutdown >/dev/null 2>&1 || :
+    cd /
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+# Prevent build-server processes from retaining the bind-mounted /dev.
+export DOTNET_CLI_USE_MSBUILD_SERVER=0
+export MSBUILDDISABLENODEREUSE=1
+export UseSharedCompilation=false
 export HOME="$tmp/home"
 export DOTNET_CLI_HOME="$HOME"
 export XDG_RUNTIME_DIR="$tmp/runtime"
@@ -49,5 +58,9 @@ dotnet restore --configfile "$tmp/NuGet.Config" -p:NuGetAudit=false
 dotnet build --no-restore
 dotnet run --no-build --no-restore
 cd "$tmp/file"
-printf '%s\n' 'Console.WriteLine("Zeppelinux");' > smoke.cs
+# Ubuntu's current AOT feed is missing runtime.linux-x64.Microsoft.DotNet.ILCompiler.
+# Verify the managed file-based scripting path offline; keep default AOT in the acceptance checklist.
+printf '%s\n' '#:property PublishAot=false' 'Console.WriteLine("Zeppelinux");' > smoke.cs
 dotnet run --file smoke.cs
+printf '%s\n' 'Installed AOT library packs (diagnostic):'
+dpkg-query -L dotnet-sdk-aot-10.0 | grep -Ei 'ILCompiler|library-packs|NativeAOT' || :

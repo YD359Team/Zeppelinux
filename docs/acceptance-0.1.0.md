@@ -20,6 +20,16 @@ gcc --version
 ```
 The SDK smoke test must pass with networking disabled. Verify PowerShell is registered in /etc/shells and can be selected without replacing /bin/sh. Verify sudo, DNS and APT after reconnecting network. Verify no temporary build directories, host resolver settings or credentials remain.
 
+## Native AOT / default file-based application
+The 26.04 Ubuntu SDK feed used by ISO build 10 failed to resolve
+`runtime.linux-x64.Microsoft.DotNet.ILCompiler` offline. The mandatory managed
+smoke test uses `#:property PublishAot=false`; this does not demonstrate
+default file-based AOT or native publishing support. Before declaring offline
+AOT/file-based defaults ready, run a separate clean `dotnet run --file smoke.cs`
+without that directive, and `dotnet publish` for a Native AOT project with no
+network. Record any package gaps; do not silently count the managed workaround
+as AOT support.
+
 ## Optional IDE
 With networking enabled, run Install-IDE.ps1 as the desktop user. Test decline, install, rerun and launch. Verify extensions are installed for the desktop user rather than root.
 
