@@ -37,6 +37,33 @@ try {
    Run mount @('--bind',"/$fs",$target)
    $mounted += $target
  }
+ # Preserve the live image resolver and APT configuration during provisioning.
+ $resolver = Join-Path $root etc/resolv.conf
+ $resolverBackup = Join-Path $work resolv.conf.original
+ Run cp @('-a','--',$resolver,$resolverBackup)
+ Run rm @('-f','--',$resolver)
+ Run cp @('-L','--','/etc/resolv.conf',$resolver)
+ $apt = Join-Path $root etc/apt
+ $aptBackup = Join-Path $work apt-original
+ Run cp @('-a','--',$apt,$aptBackup)
+ # Use only signed online Ubuntu sources during the build; the live CD is not mounted.
+ Run rm @('-f','--',(Join-Path $apt sources.list))
+ Run rm @('-rf','--',(Join-Path $apt sources.list.d))
+ New-Item -ItemType Directory (Join-Path $apt sources.list.d) | Out-Null
+ @'
+Types: deb
+URIs: https://archive.ubuntu.com/ubuntu
+Suites: resolute resolute-updates
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+Types: deb
+URIs: https://security.ubuntu.com/ubuntu
+Suites: resolute-security
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+'@ | Set-Content (Join-Path $apt sources.list.d/ubuntu.sources)
+ Run chroot @($root,'getent','hosts','archive.ubuntu.com')
  $policy = Join-Path $root usr/sbin/policy-rc.d
  if (Test-Path $policy) { throw 'Unexpected existing service policy' }
  "#!/bin/sh`nexit 101" | Set-Content $policy
@@ -45,6 +72,16 @@ try {
  Run chroot @($root,'pwsh','-NoProfile','-File','/opt/zeppelinux-build/build/Install-Development.ps1')
  Run chroot @($root,'pwsh','-NoProfile','-File','/opt/zeppelinux-build/build/Register-PowerShell.ps1')
  Remove-Item $policy
+ Run rm @('-f','--',$resolver)
+ Run cp @('-a','--',$resolverBackup,$resolver)
+ # Restore installer-specific sources, retaining the new Microsoft source and pin.
+ Run rm @('-f','--',(Join-Path $apt sources.list.d/ubuntu.sources))
+ if (Test-Path (Join-Path $aptBackup sources.list)) {
+   Run cp @('-a','--',(Join-Path $aptBackup sources.list),(Join-Path $apt sources.list))
+ }
+ if (Test-Path (Join-Path $aptBackup sources.list.d)) {
+   Run cp @('-a','--',((Join-Path $aptBackup sources.list.d) + '/.'),(Join-Path $apt sources.list.d))
+ }
  $dest = Join-Path $root usr/share/zeppelinux
  New-Item -ItemType Directory -Force $dest | Out-Null
  foreach ($name in @('Install-IDE.ps1','Set-UserShell.ps1','Test-Environment.ps1')) { Copy-Item (Join-Path $PSScriptRoot $name) $dest }
