@@ -1,13 +1,20 @@
 name: Inspect upstream ISO
 on:
+  push:
+    branches: ['DEV_0.1.0']
+    paths:
+      - '.github/workflows/inspect-iso.yml'
+      - 'build/Inspect-Iso.ps1'
   workflow_dispatch:
     inputs:
       iso_url:
         description: Official Kubuntu HTTPS ISO URL
         required: true
+        default: 'https://cdimage.ubuntu.com/kubuntu/releases/26.04/release/kubuntu-26.04.1-desktop-amd64.iso'
       sha256:
         description: SHA256 from verified upstream manifest
         required: true
+        default: '831e4d4bb85098339ba43d3502cd6619b27e76daf37246a084cd68a6413090b8'
 permissions:
   contents: read
 jobs:
@@ -21,8 +28,8 @@ jobs:
       - name: Download verified input
         shell: pwsh
         env:
-          ISO_URL: ${{ inputs.iso_url }}
-          ISO_SHA: ${{ inputs.sha256 }}
+          ISO_URL: ${{ inputs.iso_url || 'https://cdimage.ubuntu.com/kubuntu/releases/26.04/release/kubuntu-26.04.1-desktop-amd64.iso' }}
+          ISO_SHA: ${{ inputs.sha256 || '831e4d4bb85098339ba43d3502cd6619b27e76daf37246a084cd68a6413090b8' }}
         run: |
           $uri = [uri]$env:ISO_URL
           if ($uri.Scheme -ne 'https' -or $uri.Host -notin @('cdimage.ubuntu.com','releases.ubuntu.com')) { throw 'Official HTTPS source required' }
