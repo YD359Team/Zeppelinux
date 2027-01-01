@@ -4,6 +4,8 @@ Status: experimental. A successful CI build produces an ISO candidate, not a val
 
 ## 1. Download and verify the image
 
+The first successful experimental image is [build 11](https://github.com/YD359Team/Zeppelinux/actions/runs/53174623704), commit `99ac78cd111aae5a845383d8b93ef75ccea99fe5`. [Download the artifact](https://github.com/YD359Team/Zeppelinux/actions/runs/53174623704/artifacts/18416068612) (5.42 GB ZIP, expires January 8, 2027). Both image build and SDK smoke CI passed. Actual VM boot and installation remain unverified.
+
 Open [Build experimental ISO](https://github.com/YD359Team/Zeppelinux/actions/workflows/build-iso.yml) and select a successful run on `DEV_0.1.0`. Download the artifact named `Zeppelinux-0.1.0-experimental-amd64` from the run's Artifacts section while it is available (retention: 7 days). GitHub may require you to sign in.
 
 Extract the ZIP archive; it contains `Zeppelinux-0.1.0-amd64.iso` and `SHA256SUMS`. Do not mount the ZIP itself. In PowerShell, from the extracted directory:
