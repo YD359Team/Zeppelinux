@@ -1,0 +1,6 @@
+artifacts/
+work/
+*.iso
+*.qcow2
+bin/
+obj/
