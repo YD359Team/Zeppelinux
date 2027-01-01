@@ -26,7 +26,7 @@ try {
  $sq = Join-Path $work original.squashfs
  Run xorriso @('-osirrox','on','-indev',$isoPath,'-extract','/casper/filesystem.squashfs',$sq)
  Run unsquashfs @('-d',$root,$sq)
- Remove-Item $sq
+ Remove-Item -LiteralPath $sq -Force
  $stage = Join-Path $root opt/zeppelinux-build
  New-Item -ItemType Directory -Force $stage | Out-Null
  Copy-Item (Join-Path $repo build) $stage -Recurse
@@ -60,7 +60,8 @@ try {
  if ($LASTEXITCODE -ne 0) { throw 'Manifest generation failed' }
  $lines | Set-Content $manifest
  $size = Join-Path $work filesystem.size
- $bytes = (& du -sx --block-size=1 $root) -split '\s+' | Select-Object -First 1
+ $du = & du -sx --block-size=1 $root
+ $bytes = ($du -split '\s+')[0]
  if ($LASTEXITCODE -ne 0) { throw 'Size calculation failed' }
  $bytes | Set-Content $size
  Run xorriso @('-indev',$isoPath,'-outdev',$outPath,'-boot_image','any','replay','-map',$newSq,'/casper/filesystem.squashfs','-map',$manifest,'/casper/filesystem.manifest','-map',$size,'/casper/filesystem.size','-volid','Zeppelinux 0.1.0 DEV','-commit')
@@ -68,5 +69,5 @@ try {
 } finally {
  for ($i=$mounted.Count-1;$i -ge 0;$i--) { & umount $mounted[$i] }
  if ($mounted | Where-Object { & mountpoint -q $_; $LASTEXITCODE -eq 0 }) { Write-Warning "Mounted filesystems remain; inspect $work" }
- else { Remove-Item $work -Recurse -Force }
+ else { Run rm @('-rf','--one-file-system','--',$work) }
 }
