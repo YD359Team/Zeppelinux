@@ -1,0 +1,4 @@
+NAME=Zeppelinux
+VERSION=0.1.0
+CHANNEL=development
+BASE=ubuntu-26.04
