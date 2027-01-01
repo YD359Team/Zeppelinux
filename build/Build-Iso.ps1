@@ -72,8 +72,8 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
  # Diagnose native command discovery before running provisioning.
  Run chroot @($root,'/usr/bin/id','-u')
  Run chroot @($root,'/usr/bin/env','-i','HOME=/root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','TERM=dumb','LANG=C.UTF-8','/usr/bin/pwsh','-NoLogo','-NoProfile','-NonInteractive','-Command','try { & /usr/bin/id -u; & id -u } catch { [Console]::Error.WriteLine($_.Exception.ToString()); [Console]::Error.WriteLine($_.ScriptStackTrace); exit 1 }')
- Run chroot @($root,'/usr/bin/env','-i','HOME=/root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','TERM=dumb','LANG=C.UTF-8','DEBIAN_FRONTEND=noninteractive','/usr/bin/pwsh','-NoLogo','-NoProfile','-NonInteractive','-File','/opt/zeppelinux-build/build/Install-Development.ps1')
- Run chroot @($root,'/usr/bin/env','-i','HOME=/root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','TERM=dumb','LANG=C.UTF-8','/usr/bin/pwsh','-NoLogo','-NoProfile','-NonInteractive','-File','/opt/zeppelinux-build/build/Register-PowerShell.ps1')
+ Run chroot @($root,'/usr/bin/env','-i','HOME=/root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','TERM=dumb','LANG=C.UTF-8','DEBIAN_FRONTEND=noninteractive','/usr/bin/pwsh','-NoLogo','-NoProfile','-NonInteractive','-Command','Set-Location -LiteralPath /opt/zeppelinux-build; try { & /opt/zeppelinux-build/build/Install-Development.ps1 } catch { [Console]::Error.WriteLine($_.Exception.ToString()); [Console]::Error.WriteLine($_.ScriptStackTrace); exit 1 }')
+ Run chroot @($root,'/usr/bin/env','-i','HOME=/root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','TERM=dumb','LANG=C.UTF-8','/usr/bin/pwsh','-NoLogo','-NoProfile','-NonInteractive','-Command','Set-Location -LiteralPath /opt/zeppelinux-build; try { & /opt/zeppelinux-build/build/Register-PowerShell.ps1 } catch { [Console]::Error.WriteLine($_.Exception.ToString()); exit 1 }')
  Remove-Item $policy
  Run rm @('-f','--',$resolver)
  Run cp @('-a','--',$resolverBackup,$resolver)
