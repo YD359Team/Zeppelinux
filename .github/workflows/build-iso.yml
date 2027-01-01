@@ -23,12 +23,12 @@ jobs:
           curl --fail --location --proto '=https' --retry 3 -o upstream.iso https://cdimage.ubuntu.com/kubuntu/releases/26.04/release/kubuntu-26.04.1-desktop-amd64.iso
           echo '831e4d4bb85098339ba43d3502cd6619b27e76daf37246a084cd68a6413090b8  upstream.iso' | sha256sum -c -
           curl --fail --location --proto '=https' --retry 3 -o microsoft.deb https://packages.microsoft.com/config/ubuntu/26.04/packages-microsoft-prod.deb
-          sha256sum microsoft.deb
+          echo 'b2e7c6b9328e0c6a68bfe5d0045be90ceb192b32e0ca906c6c529b9012726f39  microsoft.deb' | sha256sum -c -
       - name: Build development image
         shell: bash
         run: |
           mkdir -p artifacts
-          sudo pwsh -NoProfile -File build/Build-Iso.ps1 -Iso upstream.iso -Sha256 831e4d4bb85098339ba43d3502cd6619b27e76daf37246a084cd68a6413090b8 -Output artifacts/Zeppelinux-0.1.0-amd64.iso -MicrosoftBootstrap microsoft.deb -MicrosoftSha256 "$(sha256sum microsoft.deb | cut -d' ' -f1)"
+          sudo pwsh -NoProfile -File build/Build-Iso.ps1 -Iso upstream.iso -Sha256 831e4d4bb85098339ba43d3502cd6619b27e76daf37246a084cd68a6413090b8 -Output artifacts/Zeppelinux-0.1.0-amd64.iso -MicrosoftBootstrap microsoft.deb -MicrosoftSha256 "b2e7c6b9328e0c6a68bfe5d0045be90ceb192b32e0ca906c6c529b9012726f39"
           cd artifacts
           sha256sum Zeppelinux-0.1.0-amd64.iso > SHA256SUMS
       - uses: actions/upload-artifact@v4
