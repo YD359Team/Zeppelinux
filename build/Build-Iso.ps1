@@ -32,7 +32,7 @@ try {
  Copy-Item (Join-Path $repo build) $stage -Recurse
  Copy-Item (Join-Path $repo config) $stage -Recurse
  Copy-Item $MicrosoftBootstrap (Join-Path $stage microsoft.deb)
- foreach ($fs in @('dev','proc','sys')) {
+ foreach ($fs in @('dev','dev/pts','proc','sys')) {
    $target = Join-Path $root $fs
    Run mount @('--bind',"/$fs",$target)
    $mounted += $target
@@ -69,8 +69,8 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
  "#!/bin/sh`nexit 101" | Set-Content $policy
  Run chmod @('755',$policy)
  Run chroot @($root,'/bin/sh','/opt/zeppelinux-build/build/Bootstrap-PowerShell.sh','/opt/zeppelinux-build/microsoft.deb',$MicrosoftSha256)
- Run chroot @($root,'pwsh','-NoProfile','-File','/opt/zeppelinux-build/build/Install-Development.ps1')
- Run chroot @($root,'pwsh','-NoProfile','-File','/opt/zeppelinux-build/build/Register-PowerShell.ps1')
+ Run chroot @($root,'/usr/bin/env','-i','HOME=/root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','TERM=dumb','LANG=C.UTF-8','DEBIAN_FRONTEND=noninteractive','/usr/bin/pwsh','-NoLogo','-NoProfile','-NonInteractive','-File','/opt/zeppelinux-build/build/Install-Development.ps1')
+ Run chroot @($root,'/usr/bin/env','-i','HOME=/root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','TERM=dumb','LANG=C.UTF-8','/usr/bin/pwsh','-NoLogo','-NoProfile','-NonInteractive','-File','/opt/zeppelinux-build/build/Register-PowerShell.ps1')
  Remove-Item $policy
  Run rm @('-f','--',$resolver)
  Run cp @('-a','--',$resolverBackup,$resolver)
