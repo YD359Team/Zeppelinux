@@ -19,15 +19,35 @@ apt-get update
 apt-get install -y "$@" snapd
 shell=$(command -v pwsh)
 grep -Fxq "$shell" /etc/shells || printf '%s\n' "$shell" >> /etc/shells
-pwsh -NoLogo -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
-dotnet --list-sdks | grep '^10\.0\.'
+# Give the smoke test its own writable home and runtime directories. This also
+# avoids baking first-run NuGet, PowerShell and .NET caches into the ISO.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+export HOME="$tmp/home"
+export DOTNET_CLI_HOME="$HOME"
+export XDG_RUNTIME_DIR="$tmp/runtime"
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CACHE_HOME="$HOME/.cache"
+export NUGET_PACKAGES="$tmp/packages"
+mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$NUGET_PACKAGES" "$tmp/project" "$tmp/file"
+chmod 700 "$XDG_RUNTIME_DIR"
 cd "$tmp"
+pwsh -NoLogo -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
+dotnet --list-sdks | grep '^10\.0\.'
 printf '%s\n' '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
+# All reference packs are already installed. No external feed is needed.
+cat > NuGet.Config <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources><clear /></packageSources>
+</configuration>
+EOF
+cd "$tmp/project"
 dotnet new console --framework net10.0 --no-restore
-dotnet restore --source "$tmp" -p:NuGetAudit=false
+dotnet restore --configfile "$tmp/NuGet.Config" -p:NuGetAudit=false
 dotnet build --no-restore
 dotnet run --no-build --no-restore
+cd "$tmp/file"
 printf '%s\n' 'Console.WriteLine("Zeppelinux");' > smoke.cs
 dotnet run --file smoke.cs

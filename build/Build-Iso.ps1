@@ -22,6 +22,10 @@ $work = Join-Path ([IO.Path]::GetTempPath()) ("zeppelinux-" + [guid]::NewGuid())
 New-Item -ItemType Directory $work | Out-Null
 $root = Join-Path $work root
 $mounted = @()
+# Never let GitHub runner HOME, XDG_RUNTIME_DIR, or credentials enter the target.
+function Run-Chroot([string[]]$Arguments) {
+ Run chroot (@($root,'/usr/bin/env','-i','HOME=/root','USER=root','LOGNAME=root','PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin','LANG=C.UTF-8','TERM=dumb') + $Arguments)
+}
 try {
  $sq = Join-Path $work original.squashfs
  Run xorriso @('-osirrox','on','-indev',$isoPath,'-extract','/casper/filesystem.squashfs',$sq)
@@ -63,13 +67,13 @@ Suites: resolute-security
 Components: main restricted universe multiverse
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 '@ | Set-Content (Join-Path $apt sources.list.d/ubuntu.sources)
- Run chroot @($root,'getent','hosts','archive.ubuntu.com')
+ Run-Chroot @('getent','hosts','archive.ubuntu.com')
  $policy = Join-Path $root usr/sbin/policy-rc.d
  if (Test-Path $policy) { throw 'Unexpected existing service policy' }
  "#!/bin/sh`nexit 101" | Set-Content $policy
  Run chmod @('755',$policy)
- Run chroot @($root,'/bin/sh','/opt/zeppelinux-build/build/Bootstrap-PowerShell.sh','/opt/zeppelinux-build/microsoft.deb',$MicrosoftSha256)
- Run chroot @($root,'/bin/sh','/opt/zeppelinux-build/build/Install-Development.sh')
+ Run-Chroot @('/bin/sh','/opt/zeppelinux-build/build/Bootstrap-PowerShell.sh','/opt/zeppelinux-build/microsoft.deb',$MicrosoftSha256)
+ Run-Chroot @('/bin/sh','/opt/zeppelinux-build/build/Install-Development.sh')
  Remove-Item $policy
  Run rm @('-f','--',$resolver)
  Run cp @('-a','--',$resolverBackup,$resolver)
@@ -85,7 +89,7 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
  New-Item -ItemType Directory -Force $dest | Out-Null
  foreach ($name in @('Install-IDE.ps1','Set-UserShell.ps1','Test-Environment.ps1')) { Copy-Item (Join-Path $PSScriptRoot $name) $dest }
  Copy-Item (Join-Path $repo config/filesystem/etc/zeppelinux-release) (Join-Path $root etc/zeppelinux-release)
- Run chroot @($root,'apt-get','clean')
+ Run-Chroot @('apt-get','clean')
  Remove-Item $stage -Recurse -Force
  for ($i=$mounted.Count-1;$i -ge 0;$i--) { Run umount @($mounted[$i]) }
  $mounted = @()
