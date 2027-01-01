@@ -1,0 +1,12 @@
+kde-plasma-desktop
+sddm
+git
+git-lfs
+curl
+ca-certificates
+build-essential
+clang
+zlib1g-dev
+cmake
+gdb
+lldb
