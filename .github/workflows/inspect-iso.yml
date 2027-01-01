@@ -1,0 +1,38 @@
+name: Inspect upstream ISO
+on:
+  workflow_dispatch:
+    inputs:
+      iso_url:
+        description: Official Kubuntu HTTPS ISO URL
+        required: true
+      sha256:
+        description: SHA256 from verified upstream manifest
+        required: true
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install inspection tools
+        run: sudo apt-get update && sudo apt-get install -y xorriso squashfs-tools
+      - name: Download verified input
+        shell: pwsh
+        env:
+          ISO_URL: ${{ inputs.iso_url }}
+          ISO_SHA: ${{ inputs.sha256 }}
+        run: |
+          $uri = [uri]$env:ISO_URL
+          if ($uri.Scheme -ne 'https' -or $uri.Host -notin @('cdimage.ubuntu.com','releases.ubuntu.com')) { throw 'Official HTTPS source required' }
+          if ($env:ISO_SHA -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid checksum' }
+          & curl --fail --location --proto '=https' --retry 3 --output upstream.iso $uri.AbsoluteUri
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          ./build/Inspect-Iso.ps1 -Iso upstream.iso -Sha256 $env:ISO_SHA -Output inspection
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iso-layout
+          path: |
+            inspection/boot.txt
+            inspection/layout.json
