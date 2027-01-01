@@ -1,0 +1,28 @@
+name: SDK smoke test
+on:
+  push:
+    branches: ['DEV_*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Validate PowerShell syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem build -Filter *.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors) | Out-Null
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+      - name: Test SDK
+        shell: pwsh
+        run: ./build/Test-Environment.ps1
